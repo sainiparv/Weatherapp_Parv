@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Weather — Skyline</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,500;9..144,600&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- Animated sky scene, sits behind everything -->
+  <div class="sky" id="sky">
+    <div class="sky__gradient" id="skyGradient"></div>
+    <div class="sky__stars" id="stars"></div>
+    <div class="sky__celestial" id="celestial"></div>
+    <div class="sky__clouds" id="clouds"></div>
+    <div class="sky__precip" id="precip"></div>
+  </div>
+
+  <div class="app">
+
+    <!-- Search + controls -->
+    <header class="topbar">
+      <form class="search" id="searchForm" autocomplete="off">
+        <svg class="search__icon" viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/><path d="M21 21L16.65 16.65" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input type="text" id="searchInput" placeholder="Search a city…" />
+        <button type="button" id="locateBtn" class="icon-btn" title="Use my location" aria-label="Use my location">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M12 2V4M12 20V22M22 12H20M4 12H2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="12" r="6" stroke="currentColor" stroke-width="2"/></svg>
+        </button>
+      </form>
+      <div class="search__results" id="searchResults"></div>
+
+      <button class="icon-btn icon-btn--panel" id="settingsBtn" aria-label="Settings" title="Settings">
+        <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="2"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z" stroke="currentColor" stroke-width="1.6"/></svg>
+      </button>
+      <button class="unit-toggle" id="unitToggle" aria-label="Toggle temperature unit">°C</button>
+
+      <div class="settings-panel hidden" id="settingsPanel">
+        <div class="settings-row">
+          <span>Wind speed</span>
+          <div class="segmented" id="windUnitSeg">
+            <button data-value="kmh" class="active">km/h</button>
+            <button data-value="mph">mph</button>
+          </div>
+        </div>
+        <div class="settings-row">
+          <span>Time format</span>
+          <div class="segmented" id="timeFormatSeg">
+            <button data-value="24" class="active">24h</button>
+            <button data-value="12">12h</button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Saved locations -->
+    <div class="favorites" id="favorites"></div>
+
+    <main id="main">
+
+      <!-- Loading / error states -->
+      <div class="state state--loading" id="loadingState">
+        <div class="spinner"></div>
+        <p>Reading the sky…</p>
+      </div>
+
+      <div class="state state--error hidden" id="errorState">
+        <p id="errorMessage">Couldn't find that place. Try another search.</p>
+      </div>
+
+      <!-- Main content -->
+      <div class="content hidden" id="content">
+
+        <section class="hero">
+          <div class="hero__place">
+            <h1 id="placeName">—</h1>
+            <span id="placeMeta" class="hero__meta"></span>
+            <button class="save-btn" id="saveBtn" title="Save location">
+              <svg viewBox="0 0 24 24" fill="none" id="saveIcon"><path d="M12 21s-7.5-4.9-10-9.3C.5 8.4 2.4 5 6 5c2 0 3.4 1 4 2 .6-1 2-2 4-2 3.6 0 5.5 3.4 4 6.7-2.5 4.4-10 9.3-10 9.3Z" stroke="currentColor" stroke-width="2"/></svg>
+            </button>
+          </div>
+
+          <div class="hero__main">
+            <div class="hero__icon" id="heroIcon"></div>
+            <div class="hero__temp" id="heroTemp">--°</div>
+          </div>
+
+          <p class="hero__condition" id="heroCondition">—</p>
+          <p class="hero__feels">Feels like <span id="feelsLike">--°</span> · <span id="heroHighLow">H: --° L: --°</span></p>
+
+          <div class="trend" id="trend"></div>
+        </section>
+
+        <section class="stats" id="stats">
+          <div class="stat">
+            <span class="stat__label">Wind</span>
+            <span class="stat__value" id="statWind">--</span>
+          </div>
+          <div class="stat">
+            <span class="stat__label">Gusts</span>
+            <span class="stat__value" id="statGusts">--</span>
+          </div>
+          <div class="stat">
+            <span class="stat__label">Humidity</span>
+            <span class="stat__value" id="statHumidity">--%</span>
+          </div>
+          <div class="stat">
+            <span class="stat__label">UV Index</span>
+            <span class="stat__value" id="statUV">--</span>
+          </div>
+          <div class="stat">
+            <span class="stat__label">Pressure</span>
+            <span class="stat__value" id="statPressure">-- hPa</span>
+          </div>
+          <div class="stat">
+            <span class="stat__label">Visibility</span>
+            <span class="stat__value" id="statVisibility">-- km</span>
+          </div>
+          <div class="stat">
+            <span class="stat__label">Precipitation</span>
+            <span class="stat__value" id="statPrecip">-- mm</span>
+          </div>
+          <div class="stat">
+            <span class="stat__label">Dew Point</span>
+            <span class="stat__value" id="statDewPoint">--°</span>
+          </div>
+          <div class="stat">
+            <span class="stat__label">Cloud Cover</span>
+            <span class="stat__value" id="statCloud">--%</span>
+          </div>
+        </section>
+
+        <section class="panel panel--split">
+          <div class="split-item">
+            <div class="panel__header"><h2>Sun &amp; Moon</h2></div>
+            <div class="sun-arc" id="sunArc"></div>
+            <div class="sun-times">
+              <span><small>Sunrise</small><strong id="sunriseTime">--:--</strong></span>
+              <span class="moon-phase" id="moonPhase"><small>Moon</small><strong>--</strong></span>
+              <span><small>Sunset</small><strong id="sunsetTime">--:--</strong></span>
+            </div>
+          </div>
+          <div class="split-item">
+            <div class="panel__header"><h2>Air Quality</h2></div>
+            <div class="aqi" id="aqiWidget">
+              <div class="aqi__ring" id="aqiRing">
+                <span class="aqi__value" id="aqiValue">--</span>
+              </div>
+              <div class="aqi__info">
+                <strong id="aqiLabel">—</strong>
+                <span id="aqiSub">PM2.5 -- · PM10 --</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel__header">
+            <h2>Next 24 hours</h2>
+          </div>
+          <div class="hourly" id="hourly"></div>
+        </section>
+
+        <section class="panel">
+          <div class="panel__header">
+            <h2>10-day outlook</h2>
+          </div>
+          <div class="daily" id="daily"></div>
+        </section>
+
+        <footer class="footer">
+          <span>Data from Open-Meteo</span>
+          <span id="lastUpdated"></span>
+        </footer>
+
+      </div>
+    </main>
+  </div>
+
+<script src="app.js"></script>
+</body>
+</html>
